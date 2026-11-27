@@ -45,7 +45,7 @@ impl Server {
         self.stdin.flush().expect("flush");
     }
 
-    fn request(&mut self, id: u64, method: &str, params: Value) -> Value {
+    fn request(&mut self, id: u64, method: &str, params: &Value) -> Value {
         self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
         loop {
             let line = self
@@ -73,7 +73,7 @@ fn an_mcp_client_lists_annotated_tools_and_calls_one() {
     let init = server.request(
         1,
         "initialize",
-        json!({
+        &json!({
             "protocolVersion": "2025-06-18",
             "capabilities": {},
             "clientInfo": {"name": "test", "version": "1"}
@@ -83,7 +83,7 @@ fn an_mcp_client_lists_annotated_tools_and_calls_one() {
     assert!(init["result"]["capabilities"]["tools"].is_object());
     server.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
 
-    let list = server.request(2, "tools/list", json!({}));
+    let list = server.request(2, "tools/list", &json!({}));
     let tools = list["result"]["tools"].as_array().expect("tools");
     let annotation = |name: &str, hint: &str| {
         tools
@@ -118,7 +118,7 @@ fn an_mcp_client_lists_annotated_tools_and_calls_one() {
     let call = server.request(
         3,
         "tools/call",
-        json!({"name": "pinout", "arguments": {"board": "pi 4", "svg": true}}),
+        &json!({"name": "pinout", "arguments": {"board": "pi 4", "svg": true}}),
     );
     assert_eq!(call["result"]["isError"], false);
     let text = call["result"]["content"][0]["text"].as_str().expect("text");
@@ -141,7 +141,7 @@ fn an_mcp_client_lists_annotated_tools_and_calls_one() {
     let refused = server.request(
         4,
         "tools/call",
-        json!({"name": "pinout", "arguments": {"colour": "red"}}),
+        &json!({"name": "pinout", "arguments": {"colour": "red"}}),
     );
     assert_eq!(refused["result"]["isError"], true);
 }
