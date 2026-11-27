@@ -209,6 +209,32 @@ pub fn shared_svg(map: &PinMap) -> String {
     )
 }
 
+/// Where the pre-drawn pictures live, next to the skill that saves them.
+pub const SKILL_PINOUTS: &str = "skills/show-pi-pins/pinouts";
+
+/// Every pre-drawn picture as (file name, SVG): one per board connector, named by board
+/// id (`pi-5.svg`, `pi-1-b-p5.svg`), plus each connector on its own (`connector-j8.svg`).
+pub fn skill_files() -> Vec<(String, String)> {
+    let mut files = Vec::new();
+    for board in crate::boards::BOARDS {
+        let maps = board.pin_maps();
+        let several = maps.len() > 1;
+        for map in &maps {
+            let name = if several {
+                format!("{}-{}.svg", board.id, map.id)
+            } else {
+                format!("{}.svg", board.id)
+            };
+            files.push((name, board_svg(board, map)));
+        }
+    }
+    for map in crate::pins::all_maps() {
+        files.push((format!("connector-{}.svg", map.id), shared_svg(&map)));
+    }
+    files.sort();
+    files
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
