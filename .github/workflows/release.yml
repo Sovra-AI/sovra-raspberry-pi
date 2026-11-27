@@ -1,0 +1,106 @@
+# Pushing a tag such as v0.1.0 builds sovra-pi for every Raspberry Pi system (64-bit,
+# 32-bit, and the original Pi 1 and Zero) and publishes each archive, with a SHA-256
+# checksum, on that tag's GitHub Release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  draft:
+    name: Draft the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag matches Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != Cargo.toml $version"; exit 1; }
+      - name: Create a draft with this version's changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on && !/^\[[^]]*\]: / {print}' CHANGELOG.md > notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # 64-bit Raspberry Pi OS: Pi 3, 4, 5, 400, 500, Zero 2 W and Compute Modules 3–5.
+          - target: aarch64-unknown-linux-musl
+            qemu: qemu-aarch64-static
+          # 32-bit Raspberry Pi OS on a Pi 2, 3, 4, 5 or Zero 2 W.
+          - target: armv7-unknown-linux-musleabihf
+            qemu: qemu-arm-static
+          # 32-bit Raspberry Pi OS on a Pi 1, Zero, Zero W or Compute Module 1.
+          - target: arm-unknown-linux-musleabihf
+            qemu: qemu-arm-static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the pinned Rust toolchain and target
+        run: |
+          rustup toolchain install
+          rustup target add ${{ matrix.target }}
+      - name: Install Zig, cargo-zigbuild and an ARM emulator
+        run: |
+          # A virtual environment, because Ubuntu's own Python refuses pip installs. With
+          # it first on PATH, cargo-zigbuild finds Zig through `python3 -m ziglang`.
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install ziglang==0.16.0 cargo-zigbuild==0.24.1
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+          sudo apt-get update && sudo apt-get install -y qemu-user-static
+      - name: Build a static binary
+        run: cargo zigbuild --locked --release --target ${{ matrix.target }}
+      - name: Smoke test
+        run: |
+          ${{ matrix.qemu }} target/${{ matrix.target }}/release/sovra-pi --version
+          ${{ matrix.qemu }} target/${{ matrix.target }}/release/sovra-pi call pinout board=pi-5 > /dev/null
+      - name: Package
+        id: package
+        run: |
+          name="sovra-pi-${GITHUB_REF_NAME#v}-${{ matrix.target }}"
+          mkdir "$name"
+          cp "target/${{ matrix.target }}/release/sovra-pi" LICENSE README.md CHANGELOG.md "$name/"
+          tar -czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release upload "$GITHUB_REF_NAME" --clobber
+          "${{ steps.package.outputs.name }}.tar.gz"
+          "${{ steps.package.outputs.name }}.tar.gz.sha256"
+
+  publish:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
