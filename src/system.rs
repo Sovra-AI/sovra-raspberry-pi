@@ -230,12 +230,15 @@ impl System for Host {
 
     fn disk(&self, path: &str) -> io::Result<Disk> {
         let stat = nix::sys::statvfs::statvfs(path).map_err(io::Error::from)?;
-        let block = u64::from(u32::try_from(stat.fragment_size()).unwrap_or(u32::MAX));
         #[allow(
             clippy::useless_conversion,
-            reason = "block counts are u32 on 32-bit ARM and u64 elsewhere"
+            reason = "statvfs fields are u32 on 32-bit ARM and u64 elsewhere"
         )]
-        let (blocks, available) = (u64::from(stat.blocks()), u64::from(stat.blocks_available()));
+        let (block, blocks, available) = (
+            u64::from(stat.fragment_size()),
+            u64::from(stat.blocks()),
+            u64::from(stat.blocks_available()),
+        );
         Ok(Disk {
             total_bytes: blocks.saturating_mul(block),
             free_bytes: available.saturating_mul(block),
