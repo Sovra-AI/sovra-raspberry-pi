@@ -75,8 +75,8 @@ mod linux {
     }
 
     pub fn gpio_chips() -> Result<Vec<Chip>, HwError> {
-        let paths = gpiocdev::chip::chips()
-            .map_err(|error| gpio_error(&error, "Listing GPIO chips"))?;
+        let paths =
+            gpiocdev::chip::chips().map_err(|error| gpio_error(&error, "Listing GPIO chips"))?;
         if paths.is_empty() {
             return Err(HwError::Unsupported(
                 "No GPIO chips were found in /dev.".into(),
@@ -85,7 +85,8 @@ mod linux {
         let mut chips = Vec::new();
         for path in paths {
             let what = path.display().to_string();
-            let chip = gpiocdev::Chip::from_path(&path).map_err(|error| gpio_error(&error, &what))?;
+            let chip =
+                gpiocdev::Chip::from_path(&path).map_err(|error| gpio_error(&error, &what))?;
             let info = chip.info().map_err(|error| gpio_error(&error, &what))?;
             let lines = chip
                 .line_info_iter()
@@ -123,8 +124,8 @@ mod linux {
         if let Some(found) = gpiocdev::find_named_line(&format!("GPIO{}", line.gpio)) {
             return Ok((found.chip, found.info.offset));
         }
-        let chips = gpiocdev::chip::chips()
-            .map_err(|error| gpio_error(&error, "Listing GPIO chips"))?;
+        let chips =
+            gpiocdev::chip::chips().map_err(|error| gpio_error(&error, "Listing GPIO chips"))?;
         for path in chips {
             let Ok(chip) = gpiocdev::Chip::from_path(&path) else {
                 continue;
@@ -206,8 +207,8 @@ mod linux {
 
     pub fn uart_exchange(device: &str, data: &[u8]) -> Result<Vec<u8>, HwError> {
         use nix::sys::termios::{
-            BaudRate, FlushArg, SetArg, SpecialCharacterIndices, cfmakeraw, cfsetspeed,
-            tcflush, tcgetattr, tcsetattr,
+            BaudRate, FlushArg, SetArg, SpecialCharacterIndices, cfmakeraw, cfsetspeed, tcflush,
+            tcgetattr, tcsetattr,
         };
         let mut port = std::fs::OpenOptions::new()
             .read(true)
@@ -230,8 +231,7 @@ mod linux {
             let mut received = Vec::new();
             let started = Instant::now();
             let mut buffer = [0_u8; 256];
-            while received.len() < data.len() && started.elapsed() < Duration::from_millis(1500)
-            {
+            while received.len() < data.len() && started.elapsed() < Duration::from_millis(1500) {
                 match port.read(&mut buffer) {
                     Ok(count) => received.extend_from_slice(&buffer[..count]),
                     Err(error) => return Err(HwError::from_io(&error, device)),

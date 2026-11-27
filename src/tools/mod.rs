@@ -1,11 +1,11 @@
 //! The tool list and what each tool promises. Read-only tools only look; the others
 //! change the Pi and are marked so clients ask the person first.
 
-mod buses;
-mod gpio;
-mod health;
-mod pinout;
-mod run;
+pub mod buses;
+pub mod gpio;
+pub mod health;
+pub mod pinout;
+pub mod run;
 
 use serde_json::{Map, Value, json};
 
@@ -14,6 +14,10 @@ use crate::system::System;
 
 /// A tool's name, words and promises. `schema` lists every argument it accepts.
 #[derive(Debug, Clone, Copy)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "these are the four independent MCP tool annotations"
+)]
 pub struct Spec {
     pub name: &'static str,
     pub title: &'static str,
@@ -418,13 +422,23 @@ impl Args<'_> {
         }
     }
 
+    pub fn required_flag(&self, key: &str) -> Result<bool, Failed> {
+        match self.0.get(key) {
+            Some(Value::Bool(flag)) => Ok(*flag),
+            None | Some(Value::Null) => Err(Failed::new(format!("{key} is needed."))),
+            Some(_) => Err(Failed::new(format!("{key} must be true or false."))),
+        }
+    }
+
     pub fn number(&self, key: &str, default: u64, max: u64) -> Result<u64, Failed> {
         match self.0.get(key) {
             None | Some(Value::Null) => Ok(default),
             Some(value) => value
                 .as_u64()
                 .filter(|number| *number <= max)
-                .ok_or_else(|| Failed::new(format!("{key} must be a whole number from 0 to {max}."))),
+                .ok_or_else(|| {
+                    Failed::new(format!("{key} must be a whole number from 0 to {max}."))
+                }),
         }
     }
 
@@ -434,6 +448,30 @@ impl Args<'_> {
         }
         self.number(key, 0, max)
     }
+}
+
+/// Turns `sovra-pi call` arguments into a tool's JSON arguments: nothing, one JSON
+/// object, or `key=value` pairs whose values are JSON when they parse (`17`, `true`) and
+/// text otherwise. Pairs are easier to quote through `ssh` than JSON.
+pub fn args_from_cli(args: &[String]) -> Result<Value, String> {
+    if let [only] = args
+        && only.trim_start().starts_with('{')
+    {
+        return serde_json::from_str(only)
+            .map_err(|error| format!("The arguments aren't valid JSON: {error}"));
+    }
+    let mut map = Map::new();
+    for arg in args {
+        let (key, value) = arg
+            .split_once('=')
+            .ok_or_else(|| format!("\"{arg}\" should look like key=value, for example gpio=17."))?;
+        let value = serde_json::from_str::<Value>(value)
+            .ok()
+            .filter(|value| !value.is_object() && !value.is_array())
+            .unwrap_or_else(|| Value::String(value.to_owned()));
+        map.insert(key.to_owned(), value);
+    }
+    Ok(Value::Object(map))
 }
 
 /// A systemd unit name: letters, digits and `@._:-`, never starting with `-`.
@@ -524,11 +562,40 @@ mod tests {
     }
 
     #[test]
+    fn terminal_arguments_become_json() {
+        let args = |list: &[&str]| {
+            args_from_cli(&list.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>())
+        };
+        assert_eq!(args(&[]), Ok(json!({})));
+        assert_eq!(args(&[r#"{"gpio": 17}"#]), Ok(json!({"gpio": 17})));
+        assert_eq!(
+            args(&[
+                "gpio=17",
+                "value=true",
+                "unit=ssh.service",
+                "command=ls -la"
+            ]),
+            Ok(json!({"gpio": 17, "value": true, "unit": "ssh.service", "command": "ls -la"}))
+        );
+        assert_eq!(args(&["board=\"pi 4\""]), Ok(json!({"board": "pi 4"})));
+        assert!(args(&["gpio"]).is_err());
+        assert!(args(&["{nope"]).is_err());
+    }
+
+    #[test]
     fn unit_names_cannot_become_options_or_commands() {
         assert!(valid_unit("ssh.service"));
         assert!(valid_unit("getty@tty1.service"));
         assert!(valid_unit("my-app"));
-        for bad in ["", "-x", "a b", "a;reboot", "$(id)", "a/b", &"a".repeat(300)] {
+        for bad in [
+            "",
+            "-x",
+            "a b",
+            "a;reboot",
+            "$(id)",
+            "a/b",
+            &"a".repeat(300),
+        ] {
             assert!(!valid_unit(bad), "{bad}");
         }
     }

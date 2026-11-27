@@ -327,7 +327,18 @@ pub fn board(id: &str) -> Option<&'static Board> {
 
 /// Words that don't tell boards apart.
 const FILLER: &[&str] = &[
-    "the", "a", "my", "raspberry", "rpi", "pi", "board", "for", "of", "gpio", "pins", "pinout",
+    "the",
+    "a",
+    "my",
+    "raspberry",
+    "rpi",
+    "pi",
+    "board",
+    "for",
+    "of",
+    "gpio",
+    "pins",
+    "pinout",
 ];
 
 /// The best catalogue match for everyday words ("the Pi Pico", "pi 4"): an exact id, else
@@ -461,7 +472,10 @@ mod tests {
         let found = |model: &str| board_from_model(model).map(|board| board.id);
         assert_eq!(found("Raspberry Pi 5 Model B Rev 1.0"), Some("pi-5"));
         assert_eq!(found("Raspberry Pi 4 Model B Rev 1.4\0"), Some("pi-4-b"));
-        assert_eq!(found("Raspberry Pi 3 Model B Plus Rev 1.3"), Some("pi-3-b-plus"));
+        assert_eq!(
+            found("Raspberry Pi 3 Model B Plus Rev 1.3"),
+            Some("pi-3-b-plus")
+        );
         assert_eq!(found("Raspberry Pi Zero 2 W Rev 1.0"), Some("zero-2-w"));
         assert_eq!(found("Raspberry Pi Zero W Rev 1.1"), Some("zero-w"));
         assert_eq!(found("Raspberry Pi 400 Rev 1.0"), Some("pi-400"));

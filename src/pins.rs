@@ -201,7 +201,7 @@ const PICO: [PinKind; 40] = [
 fn paired(pins: &[PinKind]) -> Vec<[Pin; 2]> {
     (1_u8..)
         .step_by(2)
-        .zip(pins.chunks_exact(2))
+        .zip(pins.as_chunks::<2>().0)
         .map(|(physical, pair)| {
             [
                 Pin {
@@ -272,6 +272,14 @@ pub fn all_maps() -> Vec<PinMap> {
         legacy_extra(),
         pico(),
     ]
+}
+
+/// The physical pin of a GPIO code number on the 40-pin header, for plain summaries.
+pub fn physical_on_header(gpio: u32) -> Option<u8> {
+    let gpio = u8::try_from(gpio).ok()?;
+    (1_u8..)
+        .zip(HEADER)
+        .find_map(|(physical, kind)| (kind == G(gpio)).then_some(physical))
 }
 
 /// Which boards use each connector, in plain words, for the shared drawings.
@@ -495,9 +503,7 @@ mod tests {
             let map = board(id).expect("pico").pin_maps().remove(0);
             assert_eq!(map.rows[0][1].physical, 40);
             assert_eq!(
-                map.pins()
-                    .filter(|pin| matches!(pin.kind, G(_)))
-                    .count(),
+                map.pins().filter(|pin| matches!(pin.kind, G(_))).count(),
                 26
             );
         }
@@ -525,6 +531,15 @@ mod tests {
     }
 
     #[test]
+    fn code_numbers_find_their_header_pin() {
+        assert_eq!(physical_on_header(17), Some(11));
+        assert_eq!(physical_on_header(2), Some(3));
+        assert_eq!(physical_on_header(21), Some(40));
+        assert_eq!(physical_on_header(0), None);
+        assert_eq!(physical_on_header(99), None);
+    }
+
+    #[test]
     fn shared_maps_are_the_board_maps() {
         let ids: Vec<_> = all_maps().iter().map(|map| map.id).collect();
         assert_eq!(ids, ["j8", "p1-rev1", "p1-rev2", "p5", "pico"]);
@@ -541,17 +556,26 @@ mod tests {
 
     #[test]
     fn pin_facts_carry_code_numbers_and_buses() {
-        let facts = PinFacts::new("j8", Pin {
-            physical: 3,
-            kind: G(2),
-        });
+        let facts = PinFacts::new(
+            "j8",
+            Pin {
+                physical: 3,
+                kind: G(2),
+            },
+        );
         assert_eq!(facts.gpio, Some(2));
         assert_eq!(facts.function, Some("I2C1 SDA"));
         assert_eq!(facts.kind, "gpio");
-        let ground = PinFacts::new("j8", Pin {
-            physical: 6,
-            kind: N,
-        });
-        assert_eq!((ground.gpio, ground.function, ground.kind), (None, None, "ground"));
+        let ground = PinFacts::new(
+            "j8",
+            Pin {
+                physical: 6,
+                kind: N,
+            },
+        );
+        assert_eq!(
+            (ground.gpio, ground.function, ground.kind),
+            (None, None, "ground")
+        );
     }
 }

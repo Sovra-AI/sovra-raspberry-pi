@@ -40,6 +40,65 @@ impl Fake {
         }
     }
 
+    /// A healthy Pi 5 on Wi-Fi with I2C, SPI, the serial port and a Camera Module 3,
+    /// from `tests/fixtures/pi-5`. It once ran short of power since starting.
+    pub fn pi5() -> Self {
+        const COMMANDS: [(&str, &str); 7] = [
+            (
+                "ip -o -4 addr show",
+                include_str!("../tests/fixtures/pi-5/commands/ip-addr.txt"),
+            ),
+            (
+                "systemctl list-units --type=service --state=failed --no-legend --plain --no-pager",
+                include_str!("../tests/fixtures/pi-5/commands/systemctl-failed.txt"),
+            ),
+            (
+                "systemctl list-units --type=service --state=running --no-legend --plain --no-pager",
+                include_str!("../tests/fixtures/pi-5/commands/systemctl-running.txt"),
+            ),
+            (
+                "rpicam-hello --list-cameras",
+                include_str!("../tests/fixtures/pi-5/commands/rpicam-hello.txt"),
+            ),
+            (
+                "journalctl --no-pager --quiet -o short-iso -n 50",
+                include_str!("../tests/fixtures/pi-5/commands/journalctl.txt"),
+            ),
+            (
+                "vcgencmd get_throttled",
+                include_str!("../tests/fixtures/pi-5/commands/vcgencmd-get_throttled.txt"),
+            ),
+            (
+                "id -nG",
+                include_str!("../tests/fixtures/pi-5/commands/id.txt"),
+            ),
+        ];
+        let mut fake = Self::from_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/pi-5"));
+        for (key, text) in COMMANDS {
+            fake = fake.command(key, Output::ok(text));
+        }
+        fake.disk = Some(Disk {
+            total_bytes: 31_000_000_000,
+            free_bytes: 20_400_000_000,
+        });
+        fake.home = Some(PathBuf::from("/home/ada"));
+        fake.chips = vec![Chip {
+            path: "/dev/gpiochip0".into(),
+            name: "gpiochip0".into(),
+            label: "pinctrl-rp1".into(),
+            lines: (0..54)
+                .map(|offset| crate::system::Line {
+                    offset,
+                    name: format!("GPIO{offset}"),
+                    used: false,
+                    consumer: String::new(),
+                    output: false,
+                })
+                .collect(),
+        }];
+        fake
+    }
+
     #[must_use]
     pub fn file(mut self, path: &str, text: &str) -> Self {
         self.files.insert(path.into(), text.into());
@@ -177,7 +236,11 @@ impl System for Fake {
 
     fn uart_exchange(&self, device: &str, data: &[u8]) -> Result<Vec<u8>, HwError> {
         self.note(format!("uart {device} {} bytes", data.len()));
-        Ok(if self.loopback { data.to_vec() } else { Vec::new() })
+        Ok(if self.loopback {
+            data.to_vec()
+        } else {
+            Vec::new()
+        })
     }
 
     fn spi_exchange(&self, device: &str, data: &[u8], _: u32) -> Result<Vec<u8>, HwError> {

@@ -114,7 +114,10 @@ fn draw_pin(out: &mut String, map_id: &str, pin: Pin, x: u32, y: u32, side: Side
             s = DOT * 2,
         );
     } else {
-        let _ = write!(out, r#"<circle class="{class}" cx="{x}" cy="{y}" r="{DOT}"/>"#);
+        let _ = write!(
+            out,
+            r#"<circle class="{class}" cx="{x}" cy="{y}" r="{DOT}"/>"#
+        );
     }
     let _ = write!(
         out,
@@ -264,7 +267,14 @@ mod tests {
         for map in all_maps() {
             let svg = shared_svg(&map);
             assert_eq!(svg, shared_svg(&map));
-            for banned in ["<script", "href", "url(", "@import", "<image", "<foreignObject"] {
+            for banned in [
+                "<script",
+                "href",
+                "url(",
+                "@import",
+                "<image",
+                "<foreignObject",
+            ] {
                 assert!(!svg.contains(banned), "{} has {banned}", map.id);
             }
         }
@@ -274,6 +284,6 @@ mod tests {
     fn notes_wrap_at_word_boundaries() {
         let lines = wrap("one two three four five", 9);
         assert_eq!(lines, ["one two", "three", "four five"]);
-        assert!(wrap("", 10).is_empty());
+        assert_eq!(wrap("", 10), Vec::<String>::new());
     }
 }

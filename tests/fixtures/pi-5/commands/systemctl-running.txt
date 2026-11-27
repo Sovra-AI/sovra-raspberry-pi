@@ -1,0 +1,6 @@
+avahi-daemon.service     loaded active running Avahi mDNS/DNS-SD Stack
+cron.service             loaded active running Regular background program processing daemon
+dbus.service             loaded active running D-Bus System Message Bus
+NetworkManager.service   loaded active running Network Manager
+ssh.service              loaded active running OpenBSD Secure Shell server
+systemd-journald.service loaded active running Journal Service

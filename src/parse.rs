@@ -25,6 +25,24 @@ pub fn temperature(text: &str) -> Option<f64> {
     (-60.0..=150.0).contains(&celsius).then_some(celsius)
 }
 
+/// `temp=52.1'C` from `vcgencmd measure_temp`, for Pis without a thermal zone file.
+pub fn measure_temp(text: &str) -> Option<f64> {
+    let value = text.trim().strip_prefix("temp=")?;
+    let celsius: f64 = value.trim_end_matches("'C").parse().ok()?;
+    (-60.0..=150.0).contains(&celsius).then_some(celsius)
+}
+
+/// The number of processors in `/proc/cpuinfo`.
+pub fn cpu_count(text: &str) -> usize {
+    text.lines()
+        .filter(|line| {
+            line.split(':')
+                .next()
+                .is_some_and(|key| key.trim() == "processor")
+        })
+        .count()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Load {
     pub one: f64,
@@ -58,8 +76,8 @@ pub fn meminfo(text: &str) -> Option<Memory> {
     };
     let total = field("MemTotal")?;
     // Kernels before 3.14 lack MemAvailable; free plus page cache is the old estimate.
-    let available = field("MemAvailable")
-        .or_else(|| Some(field("MemFree")? + field("Cached").unwrap_or(0)))?;
+    let available =
+        field("MemAvailable").or_else(|| Some(field("MemFree")? + field("Cached").unwrap_or(0)))?;
     Some(Memory {
         total_kib: total,
         available_kib: available.min(total),
@@ -88,17 +106,19 @@ pub struct Throttled {
 
 impl Throttled {
     pub const fn from_bits(raw: u32) -> Self {
-        let bit = |n: u32| raw & (1 << n) != 0;
+        const fn bit_of(raw: u32, n: u32) -> bool {
+            raw & (1 << n) != 0
+        }
         Self {
             raw,
-            under_voltage_now: bit(0),
-            frequency_capped_now: bit(1),
-            throttled_now: bit(2),
-            soft_temperature_limit_now: bit(3),
-            under_voltage_since_boot: bit(16),
-            frequency_capped_since_boot: bit(17),
-            throttled_since_boot: bit(18),
-            soft_temperature_limit_since_boot: bit(19),
+            under_voltage_now: bit_of(raw, 0),
+            frequency_capped_now: bit_of(raw, 1),
+            throttled_now: bit_of(raw, 2),
+            soft_temperature_limit_now: bit_of(raw, 3),
+            under_voltage_since_boot: bit_of(raw, 16),
+            frequency_capped_since_boot: bit_of(raw, 17),
+            throttled_since_boot: bit_of(raw, 18),
+            soft_temperature_limit_since_boot: bit_of(raw, 19),
         }
     }
 
@@ -159,7 +179,10 @@ pub fn ip_addresses(text: &str) -> Vec<Interface> {
             continue;
         }
         let address = address.split('/').next().unwrap_or(address).to_owned();
-        match interfaces.iter_mut().find(|interface| interface.name == name) {
+        match interfaces
+            .iter_mut()
+            .find(|interface| interface.name == name)
+        {
             Some(interface) => interface.ipv4.push(address),
             None => interfaces.push(Interface {
                 name,
@@ -255,9 +278,8 @@ pub fn duration_words(seconds: f64) -> String {
         reason = "uptime is non-negative and far below u64::MAX seconds"
     )]
     let total = seconds.max(0.0) as u64;
-    let plural = |count: u64, unit: &str| {
-        format!("{count} {unit}{}", if count == 1 { "" } else { "s" })
-    };
+    let plural =
+        |count: u64, unit: &str| format!("{count} {unit}{}", if count == 1 { "" } else { "s" });
     let (days, hours, minutes) = (total / 86_400, total % 86_400 / 3600, total % 3600 / 60);
     if days > 0 {
         format!("{} {}", plural(days, "day"), plural(hours, "hour"))
@@ -306,6 +328,12 @@ mod tests {
             })
         );
         assert_eq!(load("0.5"), None);
+        assert_eq!(measure_temp("temp=48.3'C\n"), Some(48.3));
+        assert_eq!(measure_temp("error"), None);
+        assert_eq!(
+            cpu_count("processor\t: 0\nBogoMIPS: 108\n\nprocessor\t: 1\nmodel name: x\n"),
+            2
+        );
     }
 
     #[test]
@@ -324,7 +352,10 @@ mod tests {
         assert_eq!(meminfo(old).map(|memory| memory.available_kib), Some(500));
         assert_eq!(meminfo("MemFree: 1 kB"), None);
         // A prefix must be the whole field name.
-        assert_eq!(meminfo("MemTotalX: 5 kB\nMemTotal: 7 kB\nMemFree: 1 kB").map(|m| m.total_kib), Some(7));
+        assert_eq!(
+            meminfo("MemTotalX: 5 kB\nMemTotal: 7 kB\nMemFree: 1 kB").map(|m| m.total_kib),
+            Some(7)
+        );
     }
 
     #[test]
@@ -391,7 +422,7 @@ mod tests {
         assert_eq!(found[0].sensor, "imx708");
         assert_eq!(found[0].detail, "4608x2592 10-bit RGGB");
         assert_eq!(found[1].index, 1);
-        assert!(cameras("No cameras available!\n").is_empty());
+        assert_eq!(cameras("No cameras available!\n"), []);
     }
 
     #[test]
@@ -400,7 +431,9 @@ mod tests {
             os_name("NAME=\"Debian\"\nPRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\n").as_deref(),
             Some("Debian GNU/Linux 12 (bookworm)")
         );
-        assert!(serial_console("console=serial0,115200 console=tty1 root=PARTUUID=1"));
+        assert!(serial_console(
+            "console=serial0,115200 console=tty1 root=PARTUUID=1"
+        ));
         assert!(serial_console("console=ttyAMA0,115200"));
         assert!(!serial_console("console=tty1 root=/dev/mmcblk0p2"));
     }

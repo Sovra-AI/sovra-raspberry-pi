@@ -163,9 +163,9 @@ impl HwError {
             io::ErrorKind::PermissionDenied => Self::Denied(format!(
                 "This account may not use {what}. Add it to the gpio, i2c, spi or dialout group (sudo usermod -aG gpio,i2c,spi,dialout \"$USER\"), then sign in again."
             )),
-            _ if error.raw_os_error() == Some(16) => {
-                Self::Busy(format!("{what} is busy: another program or driver is using it."))
-            }
+            _ if error.raw_os_error() == Some(16) => Self::Busy(format!(
+                "{what} is busy: another program or driver is using it."
+            )),
             _ => Self::Other(format!("{what} failed: {error}")),
         }
     }
@@ -395,7 +395,10 @@ mod tests {
     fn commands_are_bounded_in_time_and_output() {
         let host = Host;
         let output = host
-            .run(&Cmd::new("sh", &["-c", "echo hello; echo oops >&2; exit 3"]))
+            .run(&Cmd::new(
+                "sh",
+                &["-c", "echo hello; echo oops >&2; exit 3"],
+            ))
             .expect("sh runs");
         assert_eq!(output.code, Some(3));
         assert_eq!(output.stdout, "hello\n");
