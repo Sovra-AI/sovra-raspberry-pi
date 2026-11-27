@@ -1,0 +1,9 @@
+{
+  "name": "sovra-raspberry-pi",
+  "version": "0.1.0",
+  "description": "Set up and look after your Raspberry Pi: check its health, test its pins, sensors and camera, run your projects on it, and see which pin is which. Anything that changes the Pi asks you first.",
+  "homepage": "https://github.com/Sovra-AI/sovra-raspberry-pi",
+  "repository": "https://github.com/Sovra-AI/sovra-raspberry-pi",
+  "license": "MIT",
+  "keywords": ["sovra", "raspberry-pi", "pico", "gpio", "mcp"]
+}

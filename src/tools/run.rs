@@ -181,11 +181,13 @@ pub fn tests(system: &dyn System, args: &Args<'_>) -> Outcome {
                 "I couldn't tell how to test {project}: it has no pytest tests, npm test script, Cargo.toml or Makefile test target. Say which command runs its tests."
             ))
         })?;
-        (
-            runner.name,
-            Cmd::new(runner.program, runner.args),
-            runner.install,
-        )
+        let mut cmd = Cmd::new(runner.program, runner.args);
+        // Raspberry Pi OS keeps pip out of the system Python, so projects use a venv.
+        let venv = dir.join(".venv/bin/python");
+        if runner == PYTEST && system.exists(&venv.to_string_lossy()) {
+            cmd.program = venv.to_string_lossy().into_owned();
+        }
+        (runner.name, cmd, runner.install)
     };
     let cmd = cmd.cwd(dir.clone()).timeout(Duration::from_secs(timeout));
     let started = Instant::now();
@@ -498,6 +500,12 @@ mod tests {
         assert!(error.message.contains("isn't a project folder name"));
         let error = call(&passing, "run_tests", &json!({"project": "garden"})).expect_err("absent");
         assert!(error.message.contains("no project called garden"));
+
+        let venv = with_project(&[("test_sensor.py", ""), (".venv/bin/python", "")]).command(
+            "/home/ada/sovra-projects/weather/.venv/bin/python -m pytest -q --color=no",
+            Output::ok("1 passed in 0.01s\n"),
+        );
+        call(&venv, "run_tests", &json!({"project": "weather"})).expect("venv pytest");
 
         let custom = with_project(&[]).command("sh -c ./check.sh", Output::ok("ok\n"));
         call(
