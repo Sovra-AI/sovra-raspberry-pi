@@ -8,13 +8,7 @@ metadata:
 
 # Build something for a Raspberry Pi or Pico
 
-The easiest way is Sovra's **Code** workspace: on the plugin card press **Code for my
-Raspberry Pi** (or **Code for my Pico**), or open **Code** and pick the board. Describe
-what you want, check the changes, then press **Deploy** to copy it to the board, start it
-and see its first output. Say this first, in one sentence, then help in chat if they'd
-rather stay here.
-
-When working in chat:
+Do the whole job here in chat, one approved command at a time:
 
 1. Confirm the board answers. Pi: `ssh -o BatchMode=yes <user>@<address> 'cat /proc/device-tree/model'`
    (use **Set up my Raspberry Pi** first if it doesn't). Pico: `mpremote connect list`

@@ -19,9 +19,8 @@ An official [Sovra](https://github.com/Sovra-AI/SovraHarness) plugin for the Ras
 ## Use it
 
 1. In Sovra open **Plugins → Made by Sovra** and choose **Install** on *Raspberry Pi*.
-2. Press **Code for my Raspberry Pi** (or **Pico**). Sovra opens **Code** with a project
-   for the board.
-3. Say what you want ("blink the LED on pin 17"), check the changes, press **Deploy**.
+2. Press **Build for my Pi** and say what you want, for example "blink the LED
+   on pin 17". Sovra writes it, copies it to the Pi or Pico and starts it.
 
 Every command that changes your computer or the Pi shows a card first, and nothing runs
 until you allow it.
