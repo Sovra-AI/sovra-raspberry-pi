@@ -16,7 +16,9 @@ Do the whole job here in chat, one approved command at a time:
 2. Use the exact model's pinout (the **Show my Raspberry Pi's pins** skill, or the
    official documentation on raspberrypi.com). Physical pin numbers and GPIO numbers
    differ: say which you mean. On a Pi 5 use `gpiozero`/`lgpio` (RPi.GPIO does not work
-   there); on a Pico use MicroPython's `machine.Pin`.
+   there); on a Pico use MicroPython's `machine.Pin`. A Compute Module has no standard
+   socket map: use the carrier board's pin labels. Copy a program to a Pi computer, Pi
+   Zero, keyboard computer or Compute Module over the network. Copy a Pico program over USB.
 3. Write the smallest program that works, in a project folder on this computer, with a
    README saying how to run it.
 4. Deploy. Pi: `rsync -az --delete --exclude .git --exclude .venv ./ <user>@<address>:~/sovra/<project>/`,

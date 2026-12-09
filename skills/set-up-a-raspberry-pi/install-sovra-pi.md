@@ -12,11 +12,11 @@ stop and explain if one fails. PI is the Pi's short name from `~/.ssh/config`.
 
    | `uname -m` | `getconf LONG_BIT` | TARGET | Typical boards |
    | --- | --- | --- | --- |
-   | `aarch64` | `64` | `aarch64-unknown-linux-musl` | Pi 5, 4, 3, 400, 500, Zero 2 W on 64-bit Raspberry Pi OS |
-   | `aarch64`, `armv7l` or `armv8l` | `32` | `armv7-unknown-linux-musleabihf` | Pi 2, 3, 4, 5, Zero 2 W on 32-bit Raspberry Pi OS |
+   | `aarch64` | `64` | `aarch64-unknown-linux-musl` | Pi 5, 4, 3, 400, 500, 500+, Zero 2 W, and Compute Modules of those generations, on 64-bit Raspberry Pi OS |
+   | `aarch64`, `armv7l` or `armv8l` | `32` | `armv7-unknown-linux-musleabihf` | Pi 2, 3, 4, 5, Zero 2 W, and Compute Modules of those generations, on 32-bit Raspberry Pi OS |
    | `armv6l` | `32` | `arm-unknown-linux-musleabihf` | Pi 1, Zero, Zero W, Compute Module 1 |
 
-   Anything else (for example `x86_64`) is not a Raspberry Pi: stop and say so kindly.
+   The processor line decides the download, not the name on the box. A Compute Module uses the same row as the Pi it is built from. Anything else (for example `x86_64`) is not a Raspberry Pi: stop and say so kindly.
 
 2. **Find the newest version.** Run
    `curl -fsSL https://api.github.com/repos/Sovra-AI/sovra-raspberry-pi/releases/latest`

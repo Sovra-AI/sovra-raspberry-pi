@@ -1,6 +1,6 @@
 ---
 name: set-up-a-pico
-description: Use when someone wants to set up, connect to or program a Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W plugged into this computer by USB — install MicroPython, check the board, blink its light, or copy and run a program on it.
+description: Use when someone wants to set up, connect to or program a Raspberry Pi Pico or Pico 2, with or without wireless and with or without fitted headers, plugged into this computer by USB — install MicroPython, check the board, blink its light, or copy and run a program on it.
 metadata:
   sovra-title: Set up my Pico
   sovra-example: Set up the Raspberry Pi Pico W I just plugged in and make its light blink
@@ -42,8 +42,9 @@ Run `mpremote version`. If it is missing:
 
 ## 2. Find the Pico
 
-Ask which Pico they have if they haven't said: Pico, Pico W, Pico 2 or Pico 2 W. The name is
-printed on the board, for example "Pico W" or "Pico 2 W".
+Ask which Pico they have if they haven't said: Pico, Pico H, Pico W, Pico WH, Pico 2,
+Pico 2 with headers, Pico 2 W or Pico 2 W with headers. The name is printed on the board,
+for example "Pico W" or "Pico 2 W". Fitted headers do not change the chip or the USB setup.
 Ask them to plug it in with a **data** USB cable (some cables only charge).
 
 Run `MPREMOTE devs`. Raspberry Pi boards show `2e8a` in the third column, for example

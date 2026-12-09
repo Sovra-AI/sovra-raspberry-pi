@@ -9,8 +9,9 @@ metadata:
 # Check on a Raspberry Pi
 
 Answer in plain words first ("Your Pi is fine: it's been on for three days, it's 48 °C and
-has plenty of space."), then offer details. This needs a Pi set up with the "Set up my
-Raspberry Pi" skill.
+has plenty of space."), then offer details. This needs a Pi computer, Pi Zero, keyboard
+computer or Compute Module set up on the network with the "Set up my Raspberry Pi" skill.
+A Pico has no helper program on the board; use "Set up my Pico" to talk to it over USB.
 
 ## How to work
 

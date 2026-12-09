@@ -516,6 +516,37 @@ mod tests {
     }
 
     #[test]
+    fn each_profile_uses_its_family_connector() {
+        for board in BOARDS {
+            let ids: Vec<_> = board.pin_maps().iter().map(|map| map.id).collect();
+            let expected: &[&str] = match board.id {
+                // Original computers: 26-pin P1, plus P5 pads. Not the 40-pin header.
+                "pi-1-b" => &["p1-rev1", "p1-rev2", "p5"],
+                "pi-1-a" => &["p1-rev2", "p5"],
+                _ => match board.family {
+                    Family::ComputeModule => &[],
+                    Family::Pico => &["pico"],
+                    Family::Computer | Family::Zero | Family::Keyboard => &["j8"],
+                },
+            };
+            assert_eq!(ids, expected, "{}", board.id);
+            if board.id == "pi-5" {
+                assert_eq!(board.pin_maps()[0].rows.len(), 20, "40-pin header");
+            }
+            if board.id == "pi-1-b" {
+                assert_eq!(board.pin_maps()[0].rows.len(), 13, "26-pin header");
+            }
+            if board.family == Family::Pico {
+                assert!(board.gpio_note().contains("edge"));
+            }
+            if board.family == Family::ComputeModule {
+                assert!(board.gpio_note().contains("carrier"));
+                assert!(!board.gpio_guide().contains("| 1 |"));
+            }
+        }
+    }
+
+    #[test]
     fn pin_functions_name_the_default_buses() {
         assert_eq!(pin_function("j8", G(2)), Some("I2C1 SDA"));
         assert_eq!(pin_function("j8", G(14)), Some("UART TX"));

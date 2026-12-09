@@ -36,6 +36,14 @@ impl Family {
     }
 }
 
+/// How Sovra reaches the board. A Pico uses USB. Every other family runs
+/// Raspberry Pi OS and is reached over the network.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Connection {
+    Network,
+    Usb,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Board {
     pub id: &'static str,
@@ -342,8 +350,9 @@ const FILLER: &[&str] = &[
 ];
 
 /// The best catalogue match for everyday words ("the Pi Pico", "pi 4"): an exact id, else
-/// the board whose name contains the query's words as a whole-word run, preferring the
-/// name with the fewest other words, so "pi 4" is the Pi 4 Model B and not the Pi 400.
+/// the board whose name contains the query's words in order. Words in between are allowed,
+/// so "pi 1 b" is the original Model B, not the Model B+. The name with the fewest other
+/// words wins, so "pi 4" is the Pi 4 Model B and not the Pi 400.
 pub fn find_board(query: &str) -> Option<&'static Board> {
     let lowered = query.trim().to_lowercase();
     if let Some(board) = board(&lowered) {
@@ -358,9 +367,7 @@ pub fn find_board(query: &str) -> Option<&'static Board> {
         .filter_map(|board| {
             let name = board.name.to_lowercase();
             let have: Vec<&str> = words(&name).collect();
-            let found = have
-                .windows(wanted.len())
-                .any(|window| window == wanted.as_slice());
+            let found = contains_in_order(&have, &wanted);
             // Fewest other words first, then the shorter name: "Zero 2 W" before
             // "Zero 2 WH", "Pi 4 Model B" before "Compute Module 4". Never catalogue order.
             found.then_some(((have.len(), board.name.len()), board))
@@ -369,12 +376,37 @@ pub fn find_board(query: &str) -> Option<&'static Board> {
         .map(|(_, board)| board)
 }
 
+/// `wanted` appears in `have` in order. Other words may sit between them.
+fn contains_in_order(have: &[&str], wanted: &[&str]) -> bool {
+    let mut rest = wanted;
+    for word in have {
+        if rest.first() == Some(word) {
+            rest = &rest[1..];
+            if rest.is_empty() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| c.is_whitespace() || matches!(c, ',' | '.' | '?' | '!' | '-' | '_'))
         .filter(|word| !word.is_empty() && !FILLER.contains(word))
 }
 
 impl Board {
+    /// Pico boards connect by USB. Computers, Zeros, keyboard computers and Compute
+    /// Modules connect over the network once they are running.
+    pub const fn connection(self) -> Connection {
+        match self.family {
+            Family::Pico => Connection::Usb,
+            Family::Computer | Family::Zero | Family::Keyboard | Family::ComputeModule => {
+                Connection::Network
+            }
+        }
+    }
+
     /// Firmware cannot tell fitted headers or Lite storage apart, so several profiles
     /// can match one reported model.
     pub fn matches_device_model(&self, model: &str) -> bool {
@@ -425,17 +457,72 @@ mod tests {
 
     #[test]
     fn the_catalogue_has_every_researched_profile_once() {
-        assert_eq!(BOARDS.len(), 39);
-        let mut ids = std::collections::BTreeSet::new();
+        use std::collections::BTreeMap;
+
+        // The shipped catalogue is `BOARDS`. This table is the check, not a second list
+        // the program reads. A missing, duplicate or mis-filed profile fails here.
+        let expected: &[(&str, Family, Connection)] = &[
+            ("cm-4s-lite", Family::ComputeModule, Connection::Network),
+            ("zero-2-wh", Family::Zero, Connection::Network),
+            ("pi-5", Family::Computer, Connection::Network),
+            ("pi-4-b", Family::Computer, Connection::Network),
+            ("pi-3-b-plus", Family::Computer, Connection::Network),
+            ("pi-3-b", Family::Computer, Connection::Network),
+            ("pi-3-a-plus", Family::Computer, Connection::Network),
+            ("pi-2-b", Family::Computer, Connection::Network),
+            ("pi-1-b-plus", Family::Computer, Connection::Network),
+            ("pi-1-a-plus", Family::Computer, Connection::Network),
+            ("pi-1-b", Family::Computer, Connection::Network),
+            ("pi-1-a", Family::Computer, Connection::Network),
+            ("zero-2-w", Family::Zero, Connection::Network),
+            ("zero-wh", Family::Zero, Connection::Network),
+            ("zero-w", Family::Zero, Connection::Network),
+            ("zero", Family::Zero, Connection::Network),
+            ("pi-500-plus", Family::Keyboard, Connection::Network),
+            ("pi-500", Family::Keyboard, Connection::Network),
+            ("pi-400", Family::Keyboard, Connection::Network),
+            ("cm-5", Family::ComputeModule, Connection::Network),
+            ("cm-5-lite", Family::ComputeModule, Connection::Network),
+            ("cm-4", Family::ComputeModule, Connection::Network),
+            ("cm-4-lite", Family::ComputeModule, Connection::Network),
+            ("cm-4s", Family::ComputeModule, Connection::Network),
+            ("cm-3-plus", Family::ComputeModule, Connection::Network),
+            ("cm-3-plus-lite", Family::ComputeModule, Connection::Network),
+            ("cm-3", Family::ComputeModule, Connection::Network),
+            ("cm-3-lite", Family::ComputeModule, Connection::Network),
+            ("cm-1", Family::ComputeModule, Connection::Network),
+            ("cm-zero", Family::ComputeModule, Connection::Network),
+            ("cm-zero-lite", Family::ComputeModule, Connection::Network),
+            ("pico-2-w-headers", Family::Pico, Connection::Usb),
+            ("pico-2-w", Family::Pico, Connection::Usb),
+            ("pico-2-headers", Family::Pico, Connection::Usb),
+            ("pico-2", Family::Pico, Connection::Usb),
+            ("pico-wh", Family::Pico, Connection::Usb),
+            ("pico-w", Family::Pico, Connection::Usb),
+            ("pico-h", Family::Pico, Connection::Usb),
+            ("pico", Family::Pico, Connection::Usb),
+        ];
+        let mut seen = BTreeMap::new();
         for board in BOARDS {
-            assert!(ids.insert(board.id), "{}", board.id);
+            assert!(
+                seen.insert(board.id, (board.family, board.connection()))
+                    .is_none(),
+                "duplicate profile {}",
+                board.id
+            );
             assert!(board.source.starts_with("https://www.raspberrypi.com/"));
+            assert_eq!(super::board(board.id), Some(board));
             assert_eq!(find_board(board.id), Some(board));
         }
-        for (family, count) in Family::ALL.into_iter().zip([10, 5, 3, 13, 8]) {
-            assert_eq!(
-                BOARDS.iter().filter(|board| board.family == family).count(),
-                count,
+        let wanted: BTreeMap<_, _> = expected
+            .iter()
+            .map(|(id, family, connection)| (*id, (*family, *connection)))
+            .collect();
+        assert_eq!(seen, wanted);
+        assert_eq!(BOARDS.len(), 39);
+        for family in Family::ALL {
+            assert!(
+                BOARDS.iter().any(|board| board.family == family),
                 "{family:?}"
             );
         }
@@ -445,6 +532,9 @@ mod tests {
     fn everyday_words_pick_the_closest_board() {
         assert_eq!(id("Pi 5"), Some("pi-5"));
         assert_eq!(id("pi 4"), Some("pi-4-b"));
+        assert_eq!(id("pi 1 b"), Some("pi-1-b"));
+        assert_eq!(id("pi 1 a"), Some("pi-1-a"));
+        assert_eq!(id("pi 1 b+"), Some("pi-1-b-plus"));
         assert_eq!(id("Raspberry Pi 400"), Some("pi-400"));
         assert_eq!(id("the Pi Pico"), Some("pico"));
         assert_eq!(id("pico w"), Some("pico-w"));

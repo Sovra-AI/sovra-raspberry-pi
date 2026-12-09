@@ -28,7 +28,7 @@ Work out which board the person means. Use the file named after it:
 | Zero, Zero W, Zero WH, Zero 2 W, Zero 2 WH | `pinouts/zero.svg`, `pinouts/zero-w.svg`, `pinouts/zero-wh.svg`, `pinouts/zero-2-w.svg`, `pinouts/zero-2-wh.svg` |
 | Pico, Pico H, Pico W, Pico WH | `pinouts/pico.svg`, `pinouts/pico-h.svg`, `pinouts/pico-w.svg`, `pinouts/pico-wh.svg` |
 | Pico 2, Pico 2 W (with or without headers) | `pinouts/pico-2.svg`, `pinouts/pico-2-w.svg`, `pinouts/pico-2-headers.svg`, `pinouts/pico-2-w-headers.svg` |
-| "a Raspberry Pi", model unknown | `pinouts/connector-j8.svg` (the 40-pin header shared by every Pi since 2014) |
+| A Pi computer, Pi Zero or keyboard computer, exact model unknown | `pinouts/connector-j8.svg` (the 40-pin header on Pi computers from the A+ and B+ onward, every Pi Zero, and the 400, 500 and 500+). Do not use it for an original Pi 1 Model A or Model B: those are 26-pin. |
 
 - "Pi 4" means the Pi 4 Model B, not the 400; "Zero 2" means the Zero 2 W.
 - If they don't say, and a Pi is set up (`grep -A3 '^# sovra-raspberry-pi' ~/.ssh/config`
@@ -64,8 +64,8 @@ Alongside the picture, say the few things that matter for their question, for ex
   (pins 8 and 10), SPI on GPIO 7–11 (pins 19, 21, 23, 24 and 26). On a Pico, many pins can
   do I2C or a serial port; GPIO 26–28 can also read analogue voltages.
 - **Safety:** pins use 3.3 V. Never connect 5 V or a motor straight to a GPIO pin, use a
-  resistor with every LED, and switch off before changing wires. On keyboard Pis (400, 500)
-  the connector is at the back and turned round: count from the printed pin 1.
+  resistor with every LED, and switch off before changing wires. On keyboard computers (400, 500
+  and 500+) the connector is at the back and turned round: count from the printed pin 1.
 
 ## Always finish with a plain message
 

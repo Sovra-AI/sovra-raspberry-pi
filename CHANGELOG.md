@@ -4,6 +4,15 @@ All notable changes to this plugin are written here.
 
 ## [Unreleased]
 
+- The board list is checked one by one: each board appears once, in the right family
+  (Pi computers, Pi Zero, keyboard computers, Compute Modules or Pico boards), on the
+  right connection (network, or USB for a Pico) and with that family's pins (40-pin,
+  26-pin, Pico edge, or none until a Compute Module's carrier is known).
+- The readme and the skill guides name those same families and the same jobs: set up a
+  Pi, set up a Pico, build, test a project, test pins and parts, show pins, check
+  health, and disconnect.
+- Everyday words "pi 1 b" and "pi 1 a" find the original 26-pin Model B and Model A.
+
 ## [0.1.0]
 
 - First release: set up a Raspberry Pi or Pico, build something for it, test projects,

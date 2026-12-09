@@ -8,8 +8,10 @@ metadata:
 
 # Test a project on a Raspberry Pi
 
-Projects live on the Pi in `~/sovra-projects/NAME`, one folder each. This needs a Pi set up
-with the "Set up my Raspberry Pi" skill.
+Projects live on the Pi in `~/sovra-projects/NAME`, one folder each. This copies a project
+onto a Pi computer, Pi Zero, keyboard computer or Compute Module over the network. It needs
+that board set up with the "Set up my Raspberry Pi" skill. A Pico program is copied over
+USB with "Set up my Pico" or "Build something for my Raspberry Pi".
 
 ## How to work
 

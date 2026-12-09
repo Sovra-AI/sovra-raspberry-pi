@@ -9,8 +9,16 @@ metadata:
 # Test a Raspberry Pi's pins and parts
 
 Test one thing at a time, and tell the person what you expect to happen before each test
-("The light should come on for three seconds."). This needs a Pi set up with the "Set up
-my Raspberry Pi" skill. For a Pico, use the "Set up my Pico" skill instead.
+("The light should come on for three seconds."). This needs a Pi computer, Pi Zero,
+keyboard computer or Compute Module set up with the "Set up my Raspberry Pi" skill. For a
+Pico, use the "Set up my Pico" skill instead.
+
+The wiring numbers below are the **40-pin header**: Pi computers from the Model A+ and
+Model B+ onward, every Pi Zero, and the keyboard computers (400, 500 and 500+). An original
+Pi 1 Model A or Model B has a 26-pin header. The light example on physical pin 11 is the
+same there, but Model B revision 1 changes physical pins 3, 5 and 13, so read that board's
+pin map before any I2C wiring. A Compute Module has no pin map of its own: do not use these
+numbers. Use the carrier board's diagram.
 
 ## How to work
 

@@ -8,9 +8,11 @@ metadata:
 
 # Disconnect a Raspberry Pi or Pico
 
-Find out what the person wants: disconnect one Pi, all of them, or clean up a Pico. If they
-only installed the plugin and never set up a Pi or Pico, nothing needs undoing: they can
-simply choose **Remove** on the Plugins page.
+Find out what the person wants: disconnect one Pi, all of them, or clean up a Pico. A Pi
+computer, Pi Zero, keyboard computer or Compute Module is disconnected over the network.
+A Pico is cleaned up on this computer, because nothing was installed on the board except
+the person's programs. If they only installed the plugin and never set up a Pi or Pico,
+nothing needs undoing: they can simply choose **Remove** on the Plugins page.
 
 Run every step yourself with the `run_terminal_command` tool (each shows an approval card).
 Never paste commands for them to run. Before deleting anything, say what it is and whether

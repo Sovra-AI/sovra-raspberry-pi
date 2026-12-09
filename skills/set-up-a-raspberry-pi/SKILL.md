@@ -1,6 +1,6 @@
 ---
 name: set-up-a-raspberry-pi
-description: Use when someone wants Sovra to set up, connect to or start looking after their Raspberry Pi computer (Pi 5, 4, 3, Zero, 400, 500 and the like) — find it on the network, sign in without a password, install Sovra's small Pi helper on it and check that it works.
+description: Use when someone wants Sovra to set up, connect to or start looking after a Pi computer, Pi Zero, keyboard computer (400, 500 or 500+) or Compute Module — find it on the network, sign in without a password, install Sovra's small Pi helper on it and check that it works. A Pico plugs in by USB; use Set up my Pico for that.
 metadata:
   sovra-title: Set up my Raspberry Pi
   sovra-example: Set up my Raspberry Pi so you can look after it for me
@@ -8,10 +8,20 @@ metadata:
 
 # Set up a Raspberry Pi
 
-This connects Sovra to a Raspberry Pi **computer** on the same network and installs a small
-helper program on it, `sovra-pi`. From then on Sovra can check the Pi's health, test its
-pins and add-ons, and run projects on it. For a **Pico** (the small board that plugs in by
-USB), use the "Set up my Pico" skill instead.
+This connects Sovra to a Raspberry Pi on the same network and installs a small helper
+program on it, `sovra-pi`. From then on Sovra can check the Pi's health, test its pins and
+add-ons, and run projects on it.
+
+## Which boards this covers
+
+This skill is for boards that run Raspberry Pi OS and are reached over the network:
+
+- **Pi computers**, including the original 26-pin Model A and Model B and the later 40-pin boards (A+, B+, Pi 2, Pi 3, Pi 4 and Pi 5).
+- **Pi Zero** boards. Some are sold without pins fitted; setup is the same.
+- **Keyboard computers** (400, 500 and 500+). Keep a system that is already installed. The 500+ has one on its internal drive, and 400 and 500 kits include a prepared card. Do not wipe that just to install the helper.
+- **Compute Modules**, including Lite modules, after the module is fitted to a carrier and running Raspberry Pi OS. The helper installs the same way. There is no single pin map: the carrier's own diagram is the one that matters.
+
+A **Pico** does not use this skill. It connects by USB. Use "Set up my Pico".
 
 Explain in plain words as you go, one step at a time: "First I'll look for your Pi on the
 network." Avoid words like SSH, key or binary unless the person uses them first; say

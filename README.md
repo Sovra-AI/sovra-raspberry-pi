@@ -1,7 +1,16 @@
 # Sovra Raspberry Pi plugin
 
 An official [Sovra](https://github.com/Sovra-AI/SovraHarness) plugin for the Raspberry Pi
-(Pi 5, 4, 3, Zero, 400, 500 and Compute Modules) and the Raspberry Pi Pico family.
+boards below. Memory size, board revision, keyboard layout and a desktop kit stay on the
+same board. A bare chip, a carrier board or an accessory is not its own board.
+
+## Boards
+
+- **Pi computers.** Pi 5, Pi 4, Pi 3, Pi 2, and the original Pi 1 (Model A, Model B, A+ and B+). Sovra reaches them over the network. Model A and Model B have a 26-pin header. The later computers have a 40-pin header.
+- **Pi Zero.** Zero, Zero W, Zero WH, Zero 2 W and Zero 2 WH. Sovra reaches them over the network. The pins follow the 40-pin layout. Some are sold without pins fitted.
+- **Keyboard computers.** Pi 400, Pi 500 and Pi 500+. Sovra reaches them over the network. The 40-pin connector is at the back and turned around. The 500+ already has its system on the internal drive. 400 and 500 kits include a prepared card.
+- **Compute Modules.** CM5, CM4, CM4S, CM3+, CM3, CM1 and Compute Module Zero, including each Lite module, which has no built-in storage. Sovra reaches them over the network once the module is on a carrier and running. There is no single pin map: the carrier board decides the sockets.
+- **Pico boards.** Pico, Pico H, Pico W, Pico WH, Pico 2, Pico 2 with headers, Pico 2 W and Pico 2 W with headers. Sovra reaches them by USB. They use the Pico edge pins, not a Pi header.
 
 ## What it does
 
