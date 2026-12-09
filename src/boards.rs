@@ -513,6 +513,17 @@ mod tests {
             assert!(board.source.starts_with("https://www.raspberrypi.com/"));
             assert_eq!(super::board(board.id), Some(board));
             assert_eq!(find_board(board.id), Some(board));
+            let connectors: Vec<_> = board.pin_maps().iter().map(|map| map.id).collect();
+            let pins: &[&str] = match board.id {
+                "pi-1-b" => &["p1-rev1", "p1-rev2", "p5"],
+                "pi-1-a" => &["p1-rev2", "p5"],
+                _ => match board.family {
+                    Family::ComputeModule => &[],
+                    Family::Pico => &["pico"],
+                    Family::Computer | Family::Zero | Family::Keyboard => &["j8"],
+                },
+            };
+            assert_eq!(connectors, pins, "{}", board.id);
         }
         let wanted: BTreeMap<_, _> = expected
             .iter()
@@ -520,6 +531,12 @@ mod tests {
             .collect();
         assert_eq!(seen, wanted);
         assert_eq!(BOARDS.len(), 39);
+        assert_eq!(find_board("pi 1 b").map(|board| board.id), Some("pi-1-b"));
+        assert_eq!(find_board("pi 1 a").map(|board| board.id), Some("pi-1-a"));
+        assert_eq!(
+            find_board("pi 1 b+").map(|board| board.id),
+            Some("pi-1-b-plus")
+        );
         for family in Family::ALL {
             assert!(
                 BOARDS.iter().any(|board| board.family == family),

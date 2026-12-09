@@ -12,6 +12,7 @@ All notable changes to this plugin are written here.
   Pi, set up a Pico, build, test a project, test pins and parts, show pins, check
   health, and disconnect.
 - Everyday words "pi 1 b" and "pi 1 a" find the original 26-pin Model B and Model A.
+- The readme check fails if it names a board family or a job the plugin does not ship.
 
 ## [0.1.0]
 
