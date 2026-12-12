@@ -4,7 +4,12 @@ All notable changes to this plugin are written here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
+- Support the original Raspberry Pi Model A and Model B, with their 26-pin headers and everyday board names.
 - Update rmcp and refresh vulnerable or yanked dependencies so the Pi plugin passes its advisory gate.
+- Refresh the README with installation steps, screenshots and a full guide to supported
+  boards and skills.
 
 - The board list is checked one by one: each board appears once, in the right family
   (Pi computers, Pi Zero, keyboard computers, Compute Modules or Pico boards), on the
