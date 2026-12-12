@@ -11,6 +11,14 @@ fn read(path: &str) -> String {
 #[test]
 fn readme_and_skills_name_the_shipped_families_and_jobs() {
     let readme = read("README.md");
+    assert_readme_copy(&readme);
+    assert_skill_copy();
+    assert_readme_families_match_catalog(&readme);
+    assert_readme_jobs_match_skill_titles(&readme);
+    assert_docs_avoid_unshipped_hardware(&readme);
+}
+
+fn assert_readme_copy(readme: &str) {
     for phrase in [
         "Pi computers",
         "Pi Zero",
@@ -32,59 +40,84 @@ fn readme_and_skills_name_the_shipped_families_and_jobs() {
     ] {
         assert!(readme.contains(phrase), "README missing {phrase}");
     }
+}
 
-    let setup = read("skills/set-up-a-raspberry-pi/SKILL.md");
-    for phrase in [
-        "Pi computers",
-        "Pi Zero",
-        "Keyboard computers",
-        "Compute Modules",
-        "26-pin",
-        "500+",
-        "USB",
-        "carrier",
-    ] {
-        assert!(setup.contains(phrase), "setup skill missing {phrase}");
+fn assert_skill_copy() {
+    let skill_docs: &[(&str, &str, &[&str])] = &[
+        (
+            "setup",
+            "skills/set-up-a-raspberry-pi/SKILL.md",
+            &[
+                "Pi computers",
+                "Pi Zero",
+                "Keyboard computers",
+                "Compute Modules",
+                "26-pin",
+                "500+",
+                "USB",
+                "carrier",
+            ],
+        ),
+        (
+            "pin",
+            "skills/show-pi-pins/SKILL.md",
+            &["Compute Modules", "500+", "26-pin", "carrier"],
+        ),
+        (
+            "hardware",
+            "skills/test-my-pi-hardware/SKILL.md",
+            &["40-pin", "26-pin", "Compute Module", "revision 1", "Pico"],
+        ),
+        (
+            "build",
+            "skills/build-for-my-pi/SKILL.md",
+            &["Compute Module", "network", "USB", "Pico"],
+        ),
+        (
+            "pico",
+            "skills/set-up-a-pico/SKILL.md",
+            &["fitted headers", "USB", "Pico 2 W with headers"],
+        ),
+        (
+            "health",
+            "skills/check-on-my-pi/SKILL.md",
+            &["Compute Module", "USB"],
+        ),
+        (
+            "project",
+            "skills/test-a-pi-project/SKILL.md",
+            &["Compute Module", "USB"],
+        ),
+        (
+            "disconnect",
+            "skills/uninstall-plugin/SKILL.md",
+            &["Compute Module", "Pico"],
+        ),
+        (
+            "install",
+            "skills/set-up-a-raspberry-pi/install-sovra-pi.md",
+            &["500+", "Compute Module"],
+        ),
+    ];
+    for (label, path, phrases) in skill_docs {
+        assert_contains_all(label, &read(path), phrases);
     }
-
-    let pins = read("skills/show-pi-pins/SKILL.md");
-    for phrase in ["Compute Modules", "500+", "26-pin", "carrier"] {
-        assert!(pins.contains(phrase), "pin skill missing {phrase}");
-    }
-
-    let hardware = read("skills/test-my-pi-hardware/SKILL.md");
-    for phrase in ["40-pin", "26-pin", "Compute Module", "revision 1", "Pico"] {
-        assert!(hardware.contains(phrase), "hardware skill missing {phrase}");
-    }
-
-    let build = read("skills/build-for-my-pi/SKILL.md");
-    for phrase in ["Compute Module", "network", "USB", "Pico"] {
-        assert!(build.contains(phrase), "build skill missing {phrase}");
-    }
-
-    let pico = read("skills/set-up-a-pico/SKILL.md");
-    for phrase in ["fitted headers", "USB", "Pico 2 W with headers"] {
-        assert!(pico.contains(phrase), "pico skill missing {phrase}");
-    }
-
-    let health = read("skills/check-on-my-pi/SKILL.md");
-    assert!(health.contains("Compute Module") && health.contains("USB"));
-
-    let project = read("skills/test-a-pi-project/SKILL.md");
-    assert!(project.contains("Compute Module") && project.contains("USB"));
-
-    let disconnect = read("skills/uninstall-plugin/SKILL.md");
-    assert!(disconnect.contains("Compute Module") && disconnect.contains("Pico"));
-
-    let install = read("skills/set-up-a-raspberry-pi/install-sovra-pi.md");
-    assert!(install.contains("500+"));
-    assert!(install.contains("Compute Module"));
 
     let changelog = read("CHANGELOG.md");
-    assert!(changelog.contains("## [Unreleased]"));
-    assert!(changelog.contains("Pi computers"));
-    assert!(changelog.contains("disconnect"));
+    assert_contains_all(
+        "changelog",
+        &changelog,
+        &["## [Unreleased]", "Pi computers", "disconnect"],
+    );
+}
 
+fn assert_contains_all(label: &str, text: &str, phrases: &[&str]) {
+    for phrase in phrases {
+        assert!(text.contains(phrase), "{label} missing {phrase}");
+    }
+}
+
+fn assert_readme_families_match_catalog(readme: &str) {
     let family_labels: std::collections::BTreeSet<_> = sovra_pi::boards::Family::ALL
         .iter()
         .map(|family| family.label())
@@ -92,6 +125,7 @@ fn readme_and_skills_name_the_shipped_families_and_jobs() {
     for label in &family_labels {
         assert!(readme.contains(label), "README missing family {label}");
     }
+
     let boards = readme
         .split("## Boards")
         .nth(1)
@@ -104,7 +138,9 @@ fn readme_and_skills_name_the_shipped_families_and_jobs() {
             "README names an unshipped family {name}"
         );
     }
+}
 
+fn assert_readme_jobs_match_skill_titles(readme: &str) {
     let mut shipped_jobs = std::collections::BTreeSet::new();
     let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("skills");
     for entry in std::fs::read_dir(&skills).expect("skills") {
@@ -124,6 +160,7 @@ fn readme_and_skills_name_the_shipped_families_and_jobs() {
             "duplicate job {title}"
         );
     }
+
     let jobs = readme
         .split("## What it does")
         .nth(1)
@@ -143,19 +180,23 @@ fn readme_and_skills_name_the_shipped_families_and_jobs() {
         shipped_jobs.len(),
         "a shipped job is missing from the README"
     );
+}
 
-    for document in [
-        &readme,
-        &setup,
-        &pins,
-        &hardware,
-        &build,
-        &pico,
-        &health,
-        &project,
-        &disconnect,
-        &changelog,
-    ] {
+fn assert_docs_avoid_unshipped_hardware(readme: &str) {
+    let docs = [
+        readme.to_owned(),
+        read("skills/set-up-a-raspberry-pi/SKILL.md"),
+        read("skills/show-pi-pins/SKILL.md"),
+        read("skills/test-my-pi-hardware/SKILL.md"),
+        read("skills/build-for-my-pi/SKILL.md"),
+        read("skills/set-up-a-pico/SKILL.md"),
+        read("skills/check-on-my-pi/SKILL.md"),
+        read("skills/test-a-pi-project/SKILL.md"),
+        read("skills/uninstall-plugin/SKILL.md"),
+        read("skills/set-up-a-raspberry-pi/install-sovra-pi.md"),
+        read("CHANGELOG.md"),
+    ];
+    for document in &docs {
         for absent in ["BeagleBone", "Arduino", "ESP32", "Raspberry Pi 6"] {
             assert!(!document.contains(absent), "docs name {absent}");
         }
