@@ -4,6 +4,8 @@ All notable changes to this plugin are written here.
 
 ## [Unreleased]
 
+- Update rmcp and the lockfile to non-yanked dependency releases so the advisory gate passes.
+
 - The board list is checked one by one: each board appears once, in the right family
   (Pi computers, Pi Zero, keyboard computers, Compute Modules or Pico boards), on the
   right connection (network, or USB for a Pico) and with that family's pins (40-pin,
