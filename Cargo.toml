@@ -1,6 +1,6 @@
 [package]
 name = "sovra-pi"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "A small MCP server that runs on a Raspberry Pi: health, logs, pins, buses, camera and project tests, with every change behind the client's approval"
