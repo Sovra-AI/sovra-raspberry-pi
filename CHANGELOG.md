@@ -4,6 +4,8 @@ All notable changes to this plugin are written here.
 
 ## [Unreleased]
 
+- Update rmcp and refresh vulnerable or yanked dependencies so the Pi plugin passes its advisory gate.
+
 - The board list is checked one by one: each board appears once, in the right family
   (Pi computers, Pi Zero, keyboard computers, Compute Modules or Pico boards), on the
   right connection (network, or USB for a Pico) and with that family's pins (40-pin,
