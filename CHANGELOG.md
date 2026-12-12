@@ -4,6 +4,10 @@ All notable changes to this plugin are written here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Update rmcp to 3.12.1 to include upstream request-validation and server-startup fixes.
+
 ## [0.2.0] - 2026-12-12
 
 - Support the original Raspberry Pi Model A and Model B, with their 26-pin headers and everyday board names.
